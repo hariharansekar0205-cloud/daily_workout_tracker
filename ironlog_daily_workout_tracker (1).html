@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IronLog" />
+  <title>IronLog — Daily Workout Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      margin: 0;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      overscroll-behavior-y: contain;
+    }
+    .ios-header {
+      padding-top: max(14px, env(safe-area-inset-top, 14px));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(9, 13, 22, 0.85);
+    }
+    .ios-tabbar {
+      padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(15, 23, 42, 0.92);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    select, input, button {
+      font-family: inherit;
+    }
+    .tap-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30">
+  <!-- Sticky iOS Header -->
+  <header class="ios-header sticky top-0 z-30 border-b border-slate-800/80 px-4 pb-3">
+    <div class="mx-auto flex max-w-xl items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+          <i data-lucide="dumbbell" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white">IronLog</h1>
+          <p id="header-subtitle" class="text-xs text-slate-400">Daily Workout Tracker</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="header-drive-btn"
+          type="button"
+          class="tap-btn inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300 ring-1 ring-slate-700 hover:bg-slate-700"
+        >
+          <span id="drive-dot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+          <span id="header-drive-label">Sign in</span>
+        </button>
+        <span id="today-volume-badge" class="rounded-full bg-slate-800 px-3 py-1 text-xs font-semibold text-emerald-400 ring-1 ring-slate-700">
+          0 kg today
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-xl px-4 pt-4">
+    <!-- TAB 1: LOG WORKOUT -->
+    <section id="view-log" class="space-y-4">
+      <!-- Workout Selection Card -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800 shadow-lg">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400">Workout Setup</h2>
+          <input
+            id="workout-date"
+            type="date"
+            aria-label="Workout Date"
+            class="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <!-- 1. Type of Workout Dropdown -->
+          <div>
+            <label for="workout-type-select" class="mb-1.5 block text-xs font-medium text-slate-300">
+              1. Type of Workout
+            </label>
+            <div class="relative">
+              <select
+                id="workout-type-select"
+                class="w-full appearance-none rounded-xl bg-slate-800 px-3.5 py-3 pr-10 text-sm font-semibold text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="Push">Push</option>
+                <option value="Pull">Pull</option>
+                <option value="Leg">Leg</option>
+                <option value="Arms & Shoulders">Arms & Shoulders</option>
+              </select>
+              <i data-lucide="chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            </div>
+          </div>
+
+          <!-- 2. Exercise Dropdown -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="exercise-select" class="block text-xs font-medium text-slate-300">
+                2. Exercise (from Master)
+              </label>
+              <button
+                id="quick-add-ex-btn"
+                type="button"
+                class="text-xs font-semibold text-emerald-400 hover:text-emerald-300"
+              >
+                + Add new
+              </button>
+            </div>
+            <div class="relative">
+              <select
+                id="exercise-select"
+                class="w-full appearance-none rounded-xl bg-slate-800 px-3.5 py-3 pr-10 text-sm font-semibold text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              ></select>
+              <i data-lucide="chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sets, Reps & Weight Card -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800 shadow-lg">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="active-exercise-title" class="text-base font-bold text-white">Bench Press</h2>
+            <p class="text-xs text-slate-400">Set reps &amp; weight (kg) for each set</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Sets:</span>
+            <div class="flex items-center rounded-xl bg-slate-800 ring-1 ring-slate-700">
+              <button
+                id="dec-sets-btn"
+                type="button"
+                aria-label="Decrease sets"
+                class="tap-btn flex h-9 w-9 items-center justify-center text-slate-300 hover:text-white"
+              >
+                <i data-lucide="minus" class="h-4 w-4"></i>
+              </button>
+              <span id="sets-count-display" class="w-7 text-center text-sm font-bold text-white">3</span>
+              <button
+                id="inc-sets-btn"
+                type="button"
+                aria-label="Increase sets"
+                class="tap-btn flex h-9 w-9 items-center justify-center text-emerald-400 hover:text-emerald-300"
+              >
+                <i data-lucide="plus" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column Headers -->
+        <div class="mb-2 grid grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <div class="col-span-2 text-center">Set</div>
+          <div class="col-span-4 text-center">Reps</div>
+          <div class="col-span-4 text-center">Weight (kg)</div>
+          <div class="col-span-2 text-center">Done</div>
+        </div>
+
+        <!-- Dynamic Set Rows -->
+        <div id="sets-container" class="space-y-2"></div>
+
+        <!-- Utility & Save Actions -->
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+          <button
+            id="copy-set1-btn"
+            type="button"
+            class="tap-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2 text-xs font-medium text-slate-300 ring-1 ring-slate-700 hover:bg-slate-700"
+          >
+            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+            Copy Set 1 to All
+          </button>
+          <div class="text-right">
+            <span class="text-xs text-slate-400">Est. Volume: </span>
+            <span id="draft-volume" class="text-sm font-bold text-emerald-400">0 kg</span>
+          </div>
+        </div>
+
+        <button
+          id="save-exercise-btn"
+          type="button"
+          class="tap-btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-slate-950 shadow-md shadow-emerald-500/20 hover:bg-emerald-400"
+        >
+          <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+          Log Exercise to Workout
+        </button>
+      </div>
+
+      <!-- Today's Logged Exercises -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">
+            Logged for <span id="selected-date-label" class="text-emerald-400">Today</span>
+          </h3>
+          <span id="day-exercise-count" class="text-xs text-slate-400">0 exercises</span>
+        </div>
+        <div id="day-log-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HISTORY -->
+    <section id="view-history" class="hidden space-y-4">
+      <!-- Google Drive Sync Card -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Google Account &amp; Drive Sync</h2>
+            <p id="drive-status-text" class="mt-0.5 text-xs text-slate-400">
+              Sign in with Google to save &ldquo;IronLog Daily Workout Logs&rdquo; to your Drive.
+            </p>
+          </div>
+          <button
+            id="google-signin-btn"
+            type="button"
+            class="tap-btn inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-slate-900 shadow hover:bg-slate-100"
+          >
+            <i data-lucide="cloud" class="h-4 w-4 text-emerald-600"></i>
+            <span id="google-signin-label">Sign in with Google</span>
+          </button>
+        </div>
+        <div id="drive-actions-row" class="mt-3 hidden flex-wrap items-center gap-2 border-t border-slate-800 pt-3">
+          <button
+            id="drive-push-btn"
+            type="button"
+            class="tap-btn inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25"
+          >
+            <i data-lucide="upload-cloud" class="h-3.5 w-3.5"></i>
+            Sync Now
+          </button>
+          <button
+            id="drive-pull-btn"
+            type="button"
+            class="tap-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 ring-1 ring-slate-700 hover:bg-slate-700"
+          >
+            <i data-lucide="download-cloud" class="h-3.5 w-3.5"></i>
+            Load from Drive
+          </button>
+          <button
+            id="drive-signout-btn"
+            type="button"
+            class="tap-btn inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-rose-400 ring-1 ring-slate-700 hover:bg-slate-700"
+          >
+            <i data-lucide="log-out" class="h-3.5 w-3.5"></i>
+            Sign out
+          </button>
+          <a
+            id="drive-sheet-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden items-center gap-1 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-semibold text-sky-400 ring-1 ring-slate-700 hover:bg-slate-700"
+          >
+            <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+            Open Sheet
+          </a>
+        </div>
+      </div>
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Workout History</h2>
+            <p class="text-xs text-slate-400">All your saved sessions &amp; volume</p>
+          </div>
+          <button
+            id="export-history-xlsx-btn"
+            type="button"
+            class="tap-btn inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25"
+          >
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            Export Excel (.xlsx)
+          </button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div id="history-filters" class="mt-3 flex flex-wrap gap-1.5">
+          <button type="button" data-filter="All" class="history-filter-btn rounded-full bg-emerald-500 px-3 py-1 text-xs font-semibold text-slate-950">All</button>
+          <button type="button" data-filter="Push" class="history-filter-btn rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">Push</button>
+          <button type="button" data-filter="Pull" class="history-filter-btn rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">Pull</button>
+          <button type="button" data-filter="Leg" class="history-filter-btn rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">Leg</button>
+          <button type="button" data-filter="Arms & Shoulders" class="history-filter-btn rounded-full bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">Arms &amp; Shoulders</button>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: MASTER EXERCISES (EXCEL) -->
+    <section id="view-master" class="hidden space-y-4">
+      <!-- Excel Import/Export Card -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+        <h2 class="text-base font-bold text-white">Master Exercise Excel</h2>
+        <p class="mt-0.5 text-xs text-slate-400">
+          Import an Excel (.xlsx / .csv) file with your exercises, or download the current Master Excel to edit and re-upload anytime.
+        </p>
+
+        <div class="mt-3 grid grid-cols-2 gap-2.5">
+          <button
+            id="download-master-xlsx-btn"
+            type="button"
+            class="tap-btn flex items-center justify-center gap-2 rounded-xl bg-slate-800 px-3 py-2.5 text-xs font-semibold text-white ring-1 ring-slate-700 hover:bg-slate-700"
+          >
+            <i data-lucide="file-spreadsheet" class="h-4 w-4 text-emerald-400"></i>
+            Download Excel
+          </button>
+
+          <label
+            for="upload-master-input"
+            class="tap-btn flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500/15 px-3 py-2.5 text-xs font-semibold text-emerald-400 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25"
+          >
+            <i data-lucide="upload" class="h-4 w-4"></i>
+            Import Excel / CSV
+          </label>
+          <input
+            id="upload-master-input"
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            class="hidden"
+          />
+        </div>
+      </div>
+
+      <!-- Add Exercise Form -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+        <h3 class="mb-3 text-sm font-semibold text-white">Add Exercise to Master List</h3>
+        <form id="add-master-form" class="space-y-3">
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label for="new-ex-type" class="mb-1 block text-xs text-slate-400">Workout Type</label>
+              <select
+                id="new-ex-type"
+                class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="Push">Push</option>
+                <option value="Pull">Pull</option>
+                <option value="Leg">Leg</option>
+                <option value="Arms & Shoulders">Arms & Shoulders</option>
+              </select>
+            </div>
+            <div>
+              <label for="new-ex-name" class="mb-1 block text-xs text-slate-400">Exercise Name</label>
+              <input
+                id="new-ex-name"
+                type="text"
+                placeholder="e.g. Incline Dumbbell Press"
+                required
+                class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm text-white placeholder-slate-500 ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="new-ex-sets" class="mb-1 block text-xs text-slate-400">Default Sets</label>
+              <input
+                id="new-ex-sets"
+                type="number"
+                min="1"
+                max="20"
+                value="3"
+                class="w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-sm text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label for="new-ex-reps" class="mb-1 block text-xs text-slate-400">Default Reps</label>
+              <input
+                id="new-ex-reps"
+                type="number"
+                min="1"
+                max="100"
+                value="10"
+                class="w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-sm text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div>
+              <label for="new-ex-weight" class="mb-1 block text-xs text-slate-400">Weight (kg)</label>
+              <input
+                id="new-ex-weight"
+                type="number"
+                min="0"
+                step="0.5"
+                value="20"
+                class="w-full rounded-xl bg-slate-800 px-3 py-2 text-center text-sm text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="tap-btn flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            Add to Master List
+          </button>
+        </form>
+      </div>
+
+      <!-- Master List Table / Cards -->
+      <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-white">Master Exercises</h3>
+          <select
+            id="master-filter-select"
+            aria-label="Filter master exercises"
+            class="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 ring-1 ring-slate-700"
+          >
+            <option value="All">All Types</option>
+            <option value="Push">Push</option>
+            <option value="Pull">Pull</option>
+            <option value="Leg">Leg</option>
+            <option value="Arms & Shoulders">Arms &amp; Shoulders</option>
+          </select>
+        </div>
+        <div id="master-list-container" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Quick Add Exercise Modal -->
+  <div id="quick-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/70 p-4 sm:items-center">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 p-5 ring-1 ring-slate-700 shadow-2xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Quick Add Exercise</h3>
+        <button id="close-modal-btn" type="button" class="rounded-lg p-1 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <form id="quick-add-form" class="space-y-3">
+        <div>
+          <label for="modal-ex-type" class="mb-1 block text-xs text-slate-400">Workout Type</label>
+          <select id="modal-ex-type" class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm text-white ring-1 ring-slate-700">
+            <option value="Push">Push</option>
+            <option value="Pull">Pull</option>
+            <option value="Leg">Leg</option>
+            <option value="Arms & Shoulders">Arms &amp; Shoulders</option>
+          </select>
+        </div>
+        <div>
+          <label for="modal-ex-name" class="mb-1 block text-xs text-slate-400">Exercise Name</label>
+          <input id="modal-ex-name" type="text" required placeholder="e.g. Cable Fly" class="w-full rounded-xl bg-slate-800 px-3 py-2.5 text-sm text-white ring-1 ring-slate-700" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="modal-ex-sets" class="mb-1 block text-xs text-slate-400">Sets</label>
+            <input id="modal-ex-sets" type="number" min="1" max="20" value="3" class="w-full rounded-xl bg-slate-800 px-2 py-2 text-center text-sm text-white ring-1 ring-slate-700" />
+          </div>
+          <div>
+            <label for="modal-ex-reps" class="mb-1 block text-xs text-slate-400">Reps</label>
+            <input id="modal-ex-reps" type="number" min="1" max="100" value="10" class="w-full rounded-xl bg-slate-800 px-2 py-2 text-center text-sm text-white ring-1 ring-slate-700" />
+          </div>
+          <div>
+            <label for="modal-ex-weight" class="mb-1 block text-xs text-slate-400">Kg</label>
+            <input id="modal-ex-weight" type="number" min="0" step="0.5" value="15" class="w-full rounded-xl bg-slate-800 px-2 py-2 text-center text-sm text-white ring-1 ring-slate-700" />
+          </div>
+        </div>
+        <button type="submit" class="tap-btn w-full rounded-xl bg-emerald-500 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+          Add &amp; Select
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-16 z-50 hidden -translate-x-1/2 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg"></div>
+
+  <!-- Bottom iOS Tab Bar -->
+  <nav class="ios-tabbar fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800/90 px-4 pt-2">
+    <div class="mx-auto grid max-w-xl grid-cols-3 gap-2">
+      <button type="button" data-tab="log" class="nav-tab flex flex-col items-center gap-1 rounded-xl py-1.5 text-emerald-400">
+        <i data-lucide="plus-square" class="h-5 w-5"></i>
+        <span class="text-[11px] font-semibold">Log</span>
+      </button>
+      <button type="button" data-tab="history" class="nav-tab flex flex-col items-center gap-1 rounded-xl py-1.5 text-slate-400">
+        <i data-lucide="calendar-days" class="h-5 w-5"></i>
+        <span class="text-[11px] font-medium">History</span>
+      </button>
+      <button type="button" data-tab="master" class="nav-tab flex flex-col items-center gap-1 rounded-xl py-1.5 text-slate-400">
+        <i data-lucide="table-2" class="h-5 w-5"></i>
+        <span class="text-[11px] font-medium">Master Excel</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const WORKOUT_TYPES = ['Push', 'Pull', 'Leg', 'Arms & Shoulders'];
+    const GOOGLE_CLIENT_ID = '720766967858-gu864fifrba6o02bh3fp0dg20v64et8h.apps.googleusercontent.com';
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email';
+    const DRIVE_SHEET_TITLE = 'IronLog Daily Workout Logs';
+    const STORAGE_SHEET_ID_KEY = 'ironlog_drive_sheet_id_v1';
+    const STORAGE_MASTER_KEY = 'ironlog_master_exercises_v1';
+    const STORAGE_LOGS_KEY = 'ironlog_workout_logs_v1';
+
+    const DEFAULT_MASTER = [
+      // Push
+      { id: 'ex-1', workoutType: 'Push', name: 'Flat Barbell Bench Press', defaultSets: 4, defaultReps: 8, defaultWeight: 60 },
+      { id: 'ex-2', workoutType: 'Push', name: 'Incline Dumbbell Press', defaultSets: 3, defaultReps: 10, defaultWeight: 22.5 },
+      { id: 'ex-3', workoutType: 'Push', name: 'Pec Deck / Cable Fly', defaultSets: 3, defaultReps: 12, defaultWeight: 35 },
+      { id: 'ex-4', workoutType: 'Push', name: 'Overhead Tricep Extension', defaultSets: 3, defaultReps: 12, defaultWeight: 20 },
+      // Pull
+      { id: 'ex-5', workoutType: 'Pull', name: 'Lat Pulldown', defaultSets: 4, defaultReps: 10, defaultWeight: 50 },
+      { id: 'ex-6', workoutType: 'Pull', name: 'Barbell Bent-Over Row', defaultSets: 4, defaultReps: 8, defaultWeight: 55 },
+      { id: 'ex-7', workoutType: 'Pull', name: 'Seated Cable Row', defaultSets: 3, defaultReps: 12, defaultWeight: 45 },
+      { id: 'ex-8', workoutType: 'Pull', name: 'Face Pulls', defaultSets: 3, defaultReps: 15, defaultWeight: 20 },
+      // Leg
+      { id: 'ex-9', workoutType: 'Leg', name: 'Barbell Back Squat', defaultSets: 4, defaultReps: 8, defaultWeight: 80 },
+      { id: 'ex-10', workoutType: 'Leg', name: 'Leg Press', defaultSets: 3, defaultReps: 12, defaultWeight: 120 },
+      { id: 'ex-11', workoutType: 'Leg', name: 'Romanian Deadlift', defaultSets: 3, defaultReps: 10, defaultWeight: 70 },
+      { id: 'ex-12', workoutType: 'Leg', name: 'Standing Calf Raise', defaultSets: 4, defaultReps: 15, defaultWeight: 40 },
+      // Arms & Shoulders
+      { id: 'ex-13', workoutType: 'Arms & Shoulders', name: 'Dumbbell Shoulder Press', defaultSets: 4, defaultReps: 10, defaultWeight: 17.5 },
+      { id: 'ex-14', workoutType: 'Arms & Shoulders', name: 'Lateral Raises', defaultSets: 4, defaultReps: 15, defaultWeight: 10 },
+      { id: 'ex-15', workoutType: 'Arms & Shoulders', name: 'EZ-Bar Bicep Curl', defaultSets: 3, defaultReps: 12, defaultWeight: 25 },
+      { id: 'ex-16', workoutType: 'Arms & Shoulders', name: 'Tricep Rope Pushdown', defaultSets: 3, defaultReps: 12, defaultWeight: 25 }
+    ];
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSave(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    let state = {
+      activeTab: 'log',
+      selectedDate: getTodayISO(),
+      selectedWorkoutType: 'Push',
+      selectedExerciseId: null,
+      draftSets: [],
+      historyFilter: 'All',
+      masterFilter: 'All',
+      masterExercises: safeLoad(STORAGE_MASTER_KEY, DEFAULT_MASTER),
+      logs: safeLoad(STORAGE_LOGS_KEY, [])
+    };
+
+    if (!state.masterExercises.length) {
+      state.masterExercises = [...DEFAULT_MASTER];
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getExercisesForType(type) {
+      return state.masterExercises.filter((ex) => ex.workoutType === type);
+    }
+
+    function loadDraftForSelectedExercise() {
+      const list = getExercisesForType(state.selectedWorkoutType);
+      let ex = list.find((item) => item.id === state.selectedExerciseId);
+      if (!ex && list.length > 0) {
+        ex = list[0];
+        state.selectedExerciseId = ex.id;
+      }
+      if (!ex) {
+        state.selectedExerciseId = null;
+        state.draftSets = [];
+        renderSets();
+        return;
+      }
+      const numSets = Math.max(1, Number(ex.defaultSets) || 3);
+      const reps = Math.max(1, Number(ex.defaultReps) || 10);
+      const weight = Math.max(0, Number(ex.defaultWeight) || 0);
+      state.draftSets = Array.from({ length: numSets }, () => ({
+        reps,
+        weight,
+        done: false
+      }));
+      renderSets();
+    }
+
+    function renderExerciseDropdown() {
+      const select = document.getElementById('exercise-select');
+      const list = getExercisesForType(state.selectedWorkoutType);
+      if (list.length === 0) {
+        select.innerHTML = '<option value="">No exercises yet — click + Add new</option>';
+        state.selectedExerciseId = null;
+        state.draftSets = [];
+        renderSets();
+        return;
+      }
+      if (!list.some((e) => e.id === state.selectedExerciseId)) {
+        state.selectedExerciseId = list[0].id;
+      }
+      select.innerHTML = list
+        .map(
+          (ex) =>
+            `<option value="${escapeHtml(ex.id)}" ${ex.id === state.selectedExerciseId ? 'selected' : ''}>${escapeHtml(ex.name)}</option>`
+        )
+        .join('');
+      loadDraftForSelectedExercise();
+    }
+
+    function computeDraftVolume() {
+      return state.draftSets.reduce((sum, s) => {
+        const r = Number(s.reps) || 0;
+        const w = Number(s.weight) || 0;
+        return sum + r * w;
+      }, 0);
+    }
+
+    function updateDraftVolumeDisplay() {
+      const vol = computeDraftVolume();
+      document.getElementById('draft-volume').textContent = `${vol.toLocaleString()} kg`;
+    }
+
+    function renderSets() {
+      const container = document.getElementById('sets-container');
+      const titleEl = document.getElementById('active-exercise-title');
+      const countEl = document.getElementById('sets-count-display');
+      const ex = state.masterExercises.find((e) => e.id === state.selectedExerciseId);
+
+      titleEl.textContent = ex ? ex.name : 'Select or Add an Exercise';
+      countEl.textContent = state.draftSets.length;
+
+      if (!ex || state.draftSets.length === 0) {
+        container.innerHTML =
+          '<p class="rounded-xl bg-slate-800/50 py-4 text-center text-xs text-slate-400">Add an exercise to this workout type to log sets.</p>';
+        updateDraftVolumeDisplay();
+        return;
+      }
+
+      container.innerHTML = state.draftSets
+        .map(
+          (set, idx) => `
+          <div class="grid grid-cols-12 items-center gap-2 rounded-xl bg-slate-800/70 p-2 ring-1 ${
+            set.done ? 'ring-emerald-500/60 bg-emerald-950/20' : 'ring-slate-700/70'
+          }">
+            <div class="col-span-2 text-center text-xs font-bold text-slate-300">#${idx + 1}</div>
+            <div class="col-span-4">
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                data-idx="${idx}"
+                data-field="reps"
+                aria-label="Set ${idx + 1} reps"
+                value="${set.reps}"
+                class="set-input w-full rounded-lg bg-slate-900 py-2 text-center text-sm font-semibold text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div class="col-span-4">
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                inputmode="decimal"
+                data-idx="${idx}"
+                data-field="weight"
+                aria-label="Set ${idx + 1} weight in kg"
+                value="${set.weight}"
+                class="set-input w-full rounded-lg bg-slate-900 py-2 text-center text-sm font-semibold text-white ring-1 ring-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div class="col-span-2 flex justify-center">
+              <button
+                type="button"
+                data-idx="${idx}"
+                aria-label="Toggle set ${idx + 1} done"
+                class="toggle-done-btn flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                  set.done
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-slate-900 text-slate-400 ring-1 ring-slate-700 hover:text-white'
+                }"
+              >
+                <i data-lucide="check" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      lucide.createIcons();
+      updateDraftVolumeDisplay();
+    }
+
+    function renderDayLogs() {
+      const listEl = document.getElementById('day-log-list');
+      const countEl = document.getElementById('day-exercise-count');
+      const dateLabel = document.getElementById('selected-date-label');
+      const badgeEl = document.getElementById('today-volume-badge');
+
+      const todayISO = getTodayISO();
+      dateLabel.textContent = state.selectedDate === todayISO ? 'Today' : state.selectedDate;
+
+      const dayEntries = state.logs.filter((l) => l.date === state.selectedDate);
+      countEl.textContent = `${dayEntries.length} exercise${dayEntries.length === 1 ? '' : 's'}`;
+
+      const todayEntries = state.logs.filter((l) => l.date === todayISO);
+      const todayVol = todayEntries.reduce((sum, e) => sum + (Number(e.volume) || 0), 0);
+      badgeEl.textContent = `${todayVol.toLocaleString()} kg today`;
+
+      if (dayEntries.length === 0) {
+        listEl.innerHTML =
+          '<p class="rounded-xl bg-slate-800/40 py-5 text-center text-xs text-slate-400">No exercises logged for this date yet.</p>';
+        return;
+      }
+
+      listEl.innerHTML = dayEntries
+        .map((entry) => {
+          const setsSummary = entry.sets
+            .map((s, i) => `S${i + 1}: ${s.reps}×${s.weight}kg`)
+            .join(' · ');
+          return `
+            <div class="flex items-start justify-between gap-3 rounded-xl bg-slate-800/60 p-3 ring-1 ring-slate-700/70">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-400">${escapeHtml(entry.workoutType)}</span>
+                  <h4 class="truncate text-sm font-semibold text-white">${escapeHtml(entry.exerciseName)}</h4>
+                </div>
+                <p class="mt-1 text-xs text-slate-300">${escapeHtml(setsSummary)}</p>
+                <p class="mt-1 text-[11px] font-medium text-slate-400">${entry.sets.length} sets · ${Number(entry.volume).toLocaleString()} kg volume</p>
+              </div>
+              <button
+                type="button"
+                data-log-id="${escapeHtml(entry.id)}"
+                aria-label="Delete logged exercise"
+                class="delete-log-btn rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-rose-400"
+              >
+                <i data-lucide="trash-2" class="h-4 w-4"></i>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+      lucide.createIcons();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('history-list');
+      let filtered = [...state.logs];
+      if (state.historyFilter !== 'All') {
+        filtered = filtered.filter((l) => l.workoutType === state.historyFilter);
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML =
+          '<div class="rounded-2xl bg-slate-900/90 p-6 text-center text-xs text-slate-400 ring-1 ring-slate-800">No logged workouts match this filter yet.</div>';
+        return;
+      }
+
+      // Group by date descending
+      const byDate = {};
+      filtered.forEach((item) => {
+        if (!byDate[item.date]) byDate[item.date] = [];
+        byDate[item.date].push(item);
+      });
+      const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+
+      container.innerHTML = dates
+        .map((date) => {
+          const entries = byDate[date];
+          const dayVol = entries.reduce((sum, e) => sum + (Number(e.volume) || 0), 0);
+          const types = [...new Set(entries.map((e) => e.workoutType))].join(', ');
+          return `
+            <div class="rounded-2xl bg-slate-900/90 p-4 ring-1 ring-slate-800">
+              <div class="mb-2.5 flex items-center justify-between border-b border-slate-800 pb-2">
+                <div>
+                  <h3 class="text-sm font-bold text-white">${escapeHtml(date)}</h3>
+                  <p class="text-xs text-slate-400">${escapeHtml(types)}</p>
+                </div>
+                <span class="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-400">${dayVol.toLocaleString()} kg</span>
+              </div>
+              <div class="space-y-2">
+                ${entries
+                  .map(
+                    (e) => `
+                    <div class="flex items-center justify-between text-xs">
+                      <div>
+                        <span class="font-semibold text-slate-200">${escapeHtml(e.exerciseName)}</span>
+                        <span class="ml-1.5 text-slate-400">(${e.sets.map((s) => `${s.reps}×${s.weight}kg`).join(', ')})</span>
+                      </div>
+                      <span class="font-semibold text-slate-300">${Number(e.volume).toLocaleString()} kg</span>
+                    </div>
+                  `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderMasterList() {
+      const container = document.getElementById('master-list-container');
+      const list =
+        state.masterFilter === 'All'
+          ? state.masterExercises
+          : state.masterExercises.filter((ex) => ex.workoutType === state.masterFilter);
+
+      if (list.length === 0) {
+        container.innerHTML =
+          '<p class="py-4 text-center text-xs text-slate-400">No exercises found for this category.</p>';
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (ex) => `
+          <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-800/70 p-3 ring-1 ring-slate-700/70">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="rounded-md bg-slate-700 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-400">${escapeHtml(ex.workoutType)}</span>
+                <p class="truncate text-sm font-semibold text-white">${escapeHtml(ex.name)}</p>
+              </div>
+              <p class="mt-0.5 text-xs text-slate-400">Default: ${ex.defaultSets} sets × ${ex.defaultReps} reps @ ${ex.defaultWeight} kg</p>
+            </div>
+            <button
+              type="button"
+              data-ex-id="${escapeHtml(ex.id)}"
+              aria-label="Delete master exercise"
+              class="delete-master-btn rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-rose-400"
+            >
+              <i data-lucide="trash-2" class="h-4 w-4"></i>
+            </button>
+          </div>
+        `
+        )
+        .join('');
+      lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('view-log').classList.toggle('hidden', tab !== 'log');
+      document.getElementById('view-history').classList.toggle('hidden', tab !== 'history');
+      document.getElementById('view-master').classList.toggle('hidden', tab !== 'master');
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-400', isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+
+      if (tab === 'history') renderHistory();
+      if (tab === 'master') renderMasterList();
+    }
+
+    function exportMasterExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library still loading');
+        return;
+      }
+      const rows = state.masterExercises.map((ex) => ({
+        'Workout Type': ex.workoutType,
+        'Exercise Name': ex.name,
+        'Default Sets': ex.defaultSets,
+        'Default Reps': ex.defaultReps,
+        'Default Weight (kg)': ex.defaultWeight
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Master Exercises');
+      XLSX.writeFile(wb, 'master_exercises.xlsx');
+      showToast('Master Excel downloaded');
+    }
+
+    function exportHistoryExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library still loading');
+        return;
+      }
+      if (!state.logs.length) {
+        showToast('No logged workouts to export yet');
+        return;
+      }
+      const rows = [];
+      state.logs.forEach((entry) => {
+        entry.sets.forEach((s, idx) => {
+          rows.push({
+            Date: entry.date,
+            'Workout Type': entry.workoutType,
+            Exercise: entry.exerciseName,
+            'Set #': idx + 1,
+            Reps: s.reps,
+            'Weight (kg)': s.weight,
+            'Set Volume (kg)': s.reps * s.weight
+          });
+        });
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Workout Log');
+      XLSX.writeFile(wb, `workout_history_${getTodayISO()}.xlsx`);
+      showToast('Workout history exported');
+    }
+
+    function normalizeWorkoutType(raw) {
+      const val = String(raw || '').trim().toLowerCase();
+      if (val.includes('push')) return 'Push';
+      if (val.includes('pull')) return 'Pull';
+      if (val.includes('leg')) return 'Leg';
+      if (val.includes('arm') || val.includes('shoulder')) return 'Arms & Shoulders';
+      return null;
+    }
+
+    function handleMasterImport(file) {
+      if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheetName = wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
+          const imported = [];
+          rows.forEach((r, idx) => {
+            const typeRaw = r['Workout Type'] || r['Type'] || r['Category'] || r['workoutType'];
+            const nameRaw = r['Exercise Name'] || r['Exercise'] || r['Name'] || r['exercise'];
+            const normType = normalizeWorkoutType(typeRaw);
+            const name = String(nameRaw || '').trim();
+            if (normType && name) {
+              imported.push({
+                id: `imp-${Date.now()}-${idx}`,
+                workoutType: normType,
+                name,
+                defaultSets: Math.max(1, Number(r['Default Sets'] || r['Sets'] || 3) || 3),
+                defaultReps: Math.max(1, Number(r['Default Reps'] || r['Reps'] || 10) || 10),
+                defaultWeight: Math.max(0, Number(r['Default Weight (kg)'] || r['Weight'] || r['Weight (kg)'] || 0) || 0)
+              });
+            }
+          });
+          if (!imported.length) {
+            showToast('No valid rows found in Excel');
+            return;
+          }
+          state.masterExercises = imported;
+          safeSave(STORAGE_MASTER_KEY, state.masterExercises);
+          renderMasterList();
+          renderExerciseDropdown();
+          showToast(`Imported ${imported.length} exercises`);
+          autoSyncToDrive();
+        } catch (err) {
+          showToast('Could not read Excel file');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Event Listeners
+    document.getElementById('workout-date').value = state.selectedDate;
+    document.getElementById('workout-date').addEventListener('change', (e) => {
+      state.selectedDate = e.target.value || getTodayISO();
+      renderDayLogs();
+    });
+
+    document.getElementById('workout-type-select').addEventListener('change', (e) => {
+      state.selectedWorkoutType = e.target.value;
+      state.selectedExerciseId = null;
+      renderExerciseDropdown();
+    });
+
+    document.getElementById('exercise-select').addEventListener('change', (e) => {
+      state.selectedExerciseId = e.target.value;
+      loadDraftForSelectedExercise();
+    });
+
+    document.getElementById('dec-sets-btn').addEventListener('click', () => {
+      if (state.draftSets.length > 1) {
+        state.draftSets.pop();
+        renderSets();
+      }
+    });
+
+    document.getElementById('inc-sets-btn').addEventListener('click', () => {
+      if (state.draftSets.length < 20) {
+        const last = state.draftSets[state.draftSets.length - 1] || { reps: 10, weight: 20 };
+        state.draftSets.push({ reps: last.reps, weight: last.weight, done: false });
+        renderSets();
+      }
+    });
+
+    document.getElementById('copy-set1-btn').addEventListener('click', () => {
+      if (!state.draftSets.length) return;
+      const first = state.draftSets[0];
+      state.draftSets = state.draftSets.map((s) => ({
+        ...s,
+        reps: first.reps,
+        weight: first.weight
+      }));
+      renderSets();
+      showToast('Copied Set 1 to all sets');
+    });
+
+    document.getElementById('sets-container').addEventListener('input', (e) => {
+      const target = e.target;
+      if (!target.classList.contains('set-input')) return;
+      const idx = Number(target.dataset.idx);
+      const field = target.dataset.field;
+      const val = Math.max(0, Number(target.value) || 0);
+      if (state.draftSets[idx]) {
+        state.draftSets[idx][field] = val;
+        updateDraftVolumeDisplay();
+      }
+    });
+
+    document.getElementById('sets-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('.toggle-done-btn');
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      if (state.draftSets[idx]) {
+        state.draftSets[idx].done = !state.draftSets[idx].done;
+        renderSets();
+      }
+    });
+
+    document.getElementById('save-exercise-btn').addEventListener('click', () => {
+      const ex = state.masterExercises.find((item) => item.id === state.selectedExerciseId);
+      if (!ex || !state.draftSets.length) {
+        showToast('Select an exercise first');
+        return;
+      }
+      const cleanSets = state.draftSets.map((s) => ({
+        reps: Math.max(0, Number(s.reps) || 0),
+        weight: Math.max(0, Number(s.weight) || 0)
+      }));
+      const volume = cleanSets.reduce((sum, s) => sum + s.reps * s.weight, 0);
+      const newEntry = {
+        id: `log-${Date.now()}`,
+        date: state.selectedDate,
+        workoutType: state.selectedWorkoutType,
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        sets: cleanSets,
+        volume
+      };
+      state.logs.unshift(newEntry);
+      safeSave(STORAGE_LOGS_KEY, state.logs);
+      renderDayLogs();
+      showToast(`Logged ${ex.name}`);
+      autoSyncToDrive();
+    });
+
+    document.getElementById('day-log-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.delete-log-btn');
+      if (!btn) return;
+      const id = btn.dataset.logId;
+      state.logs = state.logs.filter((l) => l.id !== id);
+      safeSave(STORAGE_LOGS_KEY, state.logs);
+      renderDayLogs();
+      showToast('Removed from log');
+      autoSyncToDrive();
+    });
+
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('history-filters').addEventListener('click', (e) => {
+      const btn = e.target.closest('.history-filter-btn');
+      if (!btn) return;
+      state.historyFilter = btn.dataset.filter;
+      document.querySelectorAll('.history-filter-btn').forEach((b) => {
+        const active = b.dataset.filter === state.historyFilter;
+        b.classList.toggle('bg-emerald-500', active);
+        b.classList.toggle('text-slate-950', active);
+        b.classList.toggle('font-semibold', active);
+        b.classList.toggle('bg-slate-800', !active);
+        b.classList.toggle('text-slate-300', !active);
+      });
+      renderHistory();
+    });
+
+    document.getElementById('master-filter-select').addEventListener('change', (e) => {
+      state.masterFilter = e.target.value;
+      renderMasterList();
+    });
+
+    document.getElementById('add-master-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const workoutType = document.getElementById('new-ex-type').value;
+      const name = document.getElementById('new-ex-name').value.trim();
+      if (!name) return;
+      const newEx = {
+        id: `ex-${Date.now()}`,
+        workoutType,
+        name,
+        defaultSets: Math.max(1, Number(document.getElementById('new-ex-sets').value) || 3),
+        defaultReps: Math.max(1, Number(document.getElementById('new-ex-reps').value) || 10),
+        defaultWeight: Math.max(0, Number(document.getElementById('new-ex-weight').value) || 0)
+      };
+      state.masterExercises.push(newEx);
+      safeSave(STORAGE_MASTER_KEY, state.masterExercises);
+      document.getElementById('new-ex-name').value = '';
+      renderMasterList();
+      renderExerciseDropdown();
+      showToast(`Added ${name}`);
+      autoSyncToDrive();
+    });
+
+    document.getElementById('master-list-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('.delete-master-btn');
+      if (!btn) return;
+      const id = btn.dataset.exId;
+      state.masterExercises = state.masterExercises.filter((ex) => ex.id !== id);
+      safeSave(STORAGE_MASTER_KEY, state.masterExercises);
+      renderMasterList();
+      renderExerciseDropdown();
+      showToast('Exercise deleted');
+      autoSyncToDrive();
+    });
+
+    // Quick Add Modal
+    const modal = document.getElementById('quick-modal');
+    document.getElementById('quick-add-ex-btn').addEventListener('click', () => {
+      document.getElementById('modal-ex-type').value = state.selectedWorkoutType;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    });
+    document.getElementById('quick-add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const workoutType = document.getElementById('modal-ex-type').value;
+      const name = document.getElementById('modal-ex-name').value.trim();
+      if (!name) return;
+      const newEx = {
+        id: `ex-${Date.now()}`,
+        workoutType,
+        name,
+        defaultSets: Math.max(1, Number(document.getElementById('modal-ex-sets').value) || 3),
+        defaultReps: Math.max(1, Number(document.getElementById('modal-ex-reps').value) || 10),
+        defaultWeight: Math.max(0, Number(document.getElementById('modal-ex-weight').value) || 0)
+      };
+      state.masterExercises.push(newEx);
+      safeSave(STORAGE_MASTER_KEY, state.masterExercises);
+      state.selectedWorkoutType = workoutType;
+      document.getElementById('workout-type-select').value = workoutType;
+      state.selectedExerciseId = newEx.id;
+      document.getElementById('modal-ex-name').value = '';
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      renderExerciseDropdown();
+      showToast(`Added ${name}`);
+      autoSyncToDrive();
+    });
+
+    // Excel buttons
+    document.getElementById('download-master-xlsx-btn').addEventListener('click', exportMasterExcel);
+    document.getElementById('export-history-xlsx-btn').addEventListener('click', exportHistoryExcel);
+    document.getElementById('upload-master-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        handleMasterImport(file);
+        e.target.value = '';
+      }
+    });
+
+    // Google Drive & Sheets Sync
+    let driveState = {
+      accessToken: null,
+      userEmail: null,
+      tokenClient: null,
+      sheetId: (() => {
+        try { return localStorage.getItem(STORAGE_SHEET_ID_KEY) || null; } catch (e) { return null; }
+      })(),
+      isSyncing: false,
+      lastSyncedAt: null
+    };
+
+    function updateDriveUI() {
+      const dot = document.getElementById('drive-dot');
+      const headerLabel = document.getElementById('header-drive-label');
+      const statusText = document.getElementById('drive-status-text');
+      const signInLabel = document.getElementById('google-signin-label');
+      const actionsRow = document.getElementById('drive-actions-row');
+      const sheetLink = document.getElementById('drive-sheet-link');
+
+      if (driveState.accessToken) {
+        dot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+        const shortName = driveState.userEmail ? driveState.userEmail.split('@')[0] : 'Signed in';
+        headerLabel.textContent = driveState.isSyncing ? 'Syncing...' : shortName;
+        signInLabel.textContent = 'Switch Email';
+        actionsRow.classList.remove('hidden');
+        actionsRow.classList.add('flex');
+        const who = driveState.userEmail ? `Signed in as ${driveState.userEmail}` : 'Signed in with Google';
+        statusText.textContent = driveState.lastSyncedAt
+          ? `${who} · Last synced at ${driveState.lastSyncedAt}`
+          : `${who} · Ready to sync`;
+        if (driveState.sheetId) {
+          sheetLink.href = `https://docs.google.com/spreadsheets/d/${driveState.sheetId}/edit`;
+          sheetLink.classList.remove('hidden');
+          sheetLink.classList.add('inline-flex');
+        }
+      } else {
+        dot.className = 'h-2 w-2 rounded-full bg-slate-500';
+        headerLabel.textContent = 'Sign in';
+        signInLabel.textContent = 'Sign in with Google';
+        actionsRow.classList.add('hidden');
+        actionsRow.classList.remove('flex');
+        sheetLink.classList.add('hidden');
+        sheetLink.classList.remove('inline-flex');
+        statusText.textContent = 'Sign in with your Google email ID to save "IronLog Daily Workout Logs" to your Drive.';
+      }
+    }
+
+    async function googleFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${driveState.accessToken}`,
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) {
+        driveState.accessToken = null;
+        updateDriveUI();
+        throw new Error('Google session expired — tap Sign in again');
+      }
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    async function ensureSpreadsheet() {
+      if (driveState.sheetId) {
+        try {
+          await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${driveState.sheetId}?fields=spreadsheetId`);
+          return driveState.sheetId;
+        } catch (e) {
+          driveState.sheetId = null;
+        }
+      }
+
+      const q = encodeURIComponent(`name='${DRIVE_SHEET_TITLE}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
+      const searchRes = await googleFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`);
+      if (searchRes.files && searchRes.files.length > 0) {
+        driveState.sheetId = searchRes.files[0].id;
+        try { localStorage.setItem(STORAGE_SHEET_ID_KEY, driveState.sheetId); } catch (e) {}
+        return driveState.sheetId;
+      }
+
+      const created = await googleFetch('https://sheets.googleapis.com/v4/spreadsheets', {
+        method: 'POST',
+        body: JSON.stringify({
+          properties: { title: DRIVE_SHEET_TITLE },
+          sheets: [
+            { properties: { title: 'Daily Workout Logs' } },
+            { properties: { title: 'Master Exercises' } }
+          ]
+        })
+      });
+      driveState.sheetId = created.spreadsheetId;
+      try { localStorage.setItem(STORAGE_SHEET_ID_KEY, driveState.sheetId); } catch (e) {}
+      return driveState.sheetId;
+    }
+
+    async function syncToDrive(silent = false) {
+      if (!driveState.accessToken || driveState.isSyncing) return;
+      driveState.isSyncing = true;
+      updateDriveUI();
+      try {
+        const sheetId = await ensureSpreadsheet();
+        const logRows = [['Log ID', 'Date', 'Workout Type', 'Exercise', 'Set #', 'Reps', 'Weight (kg)', 'Set Volume (kg)']];
+        state.logs.forEach((entry) => {
+          entry.sets.forEach((s, idx) => {
+            logRows.push([
+              entry.id,
+              entry.date,
+              entry.workoutType,
+              entry.exerciseName,
+              idx + 1,
+              s.reps,
+              s.weight,
+              s.reps * s.weight
+            ]);
+          });
+        });
+
+        const masterRows = [['ID', 'Workout Type', 'Exercise Name', 'Default Sets', 'Default Reps', 'Default Weight (kg)']];
+        state.masterExercises.forEach((ex) => {
+          masterRows.push([ex.id, ex.workoutType, ex.name, ex.defaultSets, ex.defaultReps, ex.defaultWeight]);
+        });
+
+        await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Daily Workout Logs!A1:clear`, {
+          method: 'POST',
+          body: JSON.stringify({})
+        });
+        await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/Master Exercises!A1:clear`, {
+          method: 'POST',
+          body: JSON.stringify({})
+        });
+
+        await googleFetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchUpdate`, {
+          method: 'POST',
+          body: JSON.stringify({
+            valueInputOption: 'USER_ENTERED',
+            data: [
+              { range: 'Daily Workout Logs!A1', values: logRows },
+              { range: 'Master Exercises!A1', values: masterRows }
+            ]
+          })
+        });
+
+        const now = new Date();
+        driveState.lastSyncedAt = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (!silent) showToast('Synced to Google Drive');
+      } catch (err) {
+        if (!silent) showToast(err.message || 'Drive sync failed');
+      } finally {
+        driveState.isSyncing = false;
+        updateDriveUI();
+      }
+    }
+
+    async function pullFromDrive() {
+      if (!driveState.accessToken || driveState.isSyncing) return;
+      driveState.isSyncing = true;
+      updateDriveUI();
+      try {
+        const sheetId = await ensureSpreadsheet();
+        const res = await googleFetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchGet?ranges=Daily%20Workout%20Logs!A2:H&ranges=Master%20Exercises!A2:F`
+        );
+        const logValues = (res.valueRanges && res.valueRanges[0] && res.valueRanges[0].values) || [];
+        const masterValues = (res.valueRanges && res.valueRanges[1] && res.valueRanges[1].values) || [];
+
+        if (masterValues.length > 0) {
+          state.masterExercises = masterValues
+            .filter((r) => r[1] && r[2])
+            .map((r, i) => ({
+              id: r[0] || `drv-${i}`,
+              workoutType: r[1],
+              name: r[2],
+              defaultSets: Math.max(1, Number(r[3]) || 3),
+              defaultReps: Math.max(1, Number(r[4]) || 10),
+              defaultWeight: Math.max(0, Number(r[5]) || 0)
+            }));
+          safeSave(STORAGE_MASTER_KEY, state.masterExercises);
+        }
+
+        if (logValues.length > 0) {
+          const grouped = {};
+          logValues.forEach((r) => {
+            const logId = r[0] || `${r[1]}-${r[2]}-${r[3]}`;
+            if (!grouped[logId]) {
+              grouped[logId] = {
+                id: logId,
+                date: r[1] || getTodayISO(),
+                workoutType: r[2] || 'Push',
+                exerciseId: logId,
+                exerciseName: r[3] || 'Exercise',
+                sets: [],
+                volume: 0
+              };
+            }
+            const reps = Math.max(0, Number(r[5]) || 0);
+            const weight = Math.max(0, Number(r[6]) || 0);
+            grouped[logId].sets.push({ reps, weight });
+            grouped[logId].volume += reps * weight;
+          });
+          state.logs = Object.values(grouped).sort((a, b) => b.date.localeCompare(a.date));
+          safeSave(STORAGE_LOGS_KEY, state.logs);
+        }
+
+        renderExerciseDropdown();
+        renderDayLogs();
+        renderHistory();
+        renderMasterList();
+        const now = new Date();
+        driveState.lastSyncedAt = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        showToast('Loaded workouts from Drive');
+      } catch (err) {
+        showToast(err.message || 'Could not load from Drive');
+      } finally {
+        driveState.isSyncing = false;
+        updateDriveUI();
+      }
+    }
+
+    function autoSyncToDrive() {
+      if (driveState.accessToken) {
+        syncToDrive(true);
+      }
+    }
+
+    async function fetchGoogleUserEmail() {
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${driveState.accessToken}` }
+        });
+        if (res.ok) {
+          const info = await res.json();
+          if (info && info.email) {
+            driveState.userEmail = info.email;
+          }
+        }
+      } catch (e) {
+        // Ignore profile fetch error
+      }
+    }
+
+    function startGoogleSignIn() {
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+        showToast('Google Sign-In unavailable in preview — open your GitHub Pages link');
+        return;
+      }
+      if (!driveState.tokenClient) {
+        driveState.tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: DRIVE_SCOPE,
+          callback: async (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              driveState.accessToken = tokenResponse.access_token;
+              await fetchGoogleUserEmail();
+              updateDriveUI();
+              await syncToDrive(false);
+            } else {
+              showToast('Google Sign-In cancelled');
+            }
+          }
+        });
+      }
+      driveState.tokenClient.requestAccessToken({ prompt: 'select_account' });
+    }
+
+    function signOutGoogle() {
+      if (driveState.accessToken && typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
+        try {
+          google.accounts.oauth2.revoke(driveState.accessToken, () => {});
+        } catch (e) {}
+      }
+      driveState.accessToken = null;
+      driveState.userEmail = null;
+      driveState.lastSyncedAt = null;
+      updateDriveUI();
+      showToast('Signed out');
+    }
+
+    document.getElementById('google-signin-btn').addEventListener('click', startGoogleSignIn);
+    document.getElementById('header-drive-btn').addEventListener('click', () => {
+      if (!driveState.accessToken) {
+        startGoogleSignIn();
+      } else {
+        switchTab('history');
+      }
+    });
+    document.getElementById('drive-push-btn').addEventListener('click', () => syncToDrive(false));
+    document.getElementById('drive-pull-btn').addEventListener('click', pullFromDrive);
+    document.getElementById('drive-signout-btn').addEventListener('click', signOutGoogle);
+
+    // Initial render
+    renderExerciseDropdown();
+    renderDayLogs();
+    updateDriveUI();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
